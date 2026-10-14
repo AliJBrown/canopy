@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Boxes, Search, Plus, Settings2, X, Check, RefreshCw, StickyNote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Boxes, Search, Plus, Settings2, X, Check, RefreshCw, StickyNote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, Users } from 'lucide-react';
 import { getPrograms, createProgram, updateProgram, deleteProgram } from '../api/programs';
 import { getClients } from '../api/clients';
 import { getUsers } from '../api/users';
@@ -10,6 +10,7 @@ import ProgramChecklistModal from '../components/ProgramChecklistModal';
 import ManageProgramStagesModal from '../components/ManageProgramStagesModal';
 import ProgramDetailsModal from '../components/ProgramDetailsModal';
 import ProgramNotesModal from '../components/ProgramNotesModal';
+import ProgramWorkloadModal from '../components/ProgramWorkloadModal';
 
 const STATUS_META = {
   active:    { label: 'Active',    cls: 'bg-emerald-100 text-emerald-700' },
@@ -205,6 +206,7 @@ export default function ProgramsPage() {
   const [activeCell, setActiveCell] = useState(null); // { programId, stageId, stageName, clientName }
   const [detailsProgram, setDetailsProgram] = useState(null);
   const [notesProgram, setNotesProgram] = useState(null);
+  const [workloadProgram, setWorkloadProgram] = useState(null);
 
   const { data: matrix, isLoading } = useQuery({ queryKey: ['programs'], queryFn: getPrograms });
   const { data: clients = [] } = useQuery({ queryKey: ['clients'], queryFn: getClients });
@@ -417,6 +419,10 @@ export default function ProgramsPage() {
                                 <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-indigo-400 border border-white" />
                               )}
                             </button>
+                            <button onClick={() => setWorkloadProgram(p)} title="View assignee workload across stages"
+                              className="p-0.5 text-slate-300 hover:text-indigo-500 flex-shrink-0">
+                              <Users size={12} />
+                            </button>
                           </div>
                           <div className="flex items-center gap-1 text-xs text-slate-400">
                             {p.client_name && <span className="truncate">{p.client_name}</span>}
@@ -535,6 +541,15 @@ export default function ProgramsPage() {
           program={notesProgram}
           canManage={canManage}
           onClose={() => setNotesProgram(null)}
+        />
+      )}
+      {workloadProgram && (
+        <ProgramWorkloadModal
+          programId={workloadProgram.id}
+          programName={workloadProgram.name}
+          clientName={workloadProgram.client_name}
+          stages={stages}
+          onClose={() => setWorkloadProgram(null)}
         />
       )}
     </div>

@@ -16,10 +16,13 @@ async function assertProgramsWrite(req, res) {
 const ITEM_SELECT = `
   SELECT pci.*,
          t.id AS ticket_id_full, t.number AS ticket_number, t.title AS ticket_title,
-         t.status AS ticket_status, p.key AS ticket_project_key
+         t.status AS ticket_status, p.key AS ticket_project_key,
+         t.story_points AS ticket_story_points, t.priority AS ticket_priority,
+         u.id AS assignee_id, u.name AS assignee_name, u.color AS assignee_color, u.avatar_url AS assignee_avatar_url
   FROM program_checklist_items pci
   LEFT JOIN tickets t ON t.id = pci.ticket_id
   LEFT JOIN projects p ON p.id = t.project_id
+  LEFT JOIN users u ON u.id = t.assignee_id
 `;
 
 // GET /?stage_id= — list checklist items for this program (optionally one stage)

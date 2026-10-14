@@ -145,11 +145,23 @@ export default function CreateTicketModal({ projectId, defaultStatus = 'backlog'
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Assignee</label>
-              <select value={form.assignee_id} onChange={set('assignee_id')}
-                className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-indigo-300">
-                <option value="">Unassigned</option>
-                {assignableUsers.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-              </select>
+              <div className="flex items-center gap-1.5">
+                <select value={form.assignee_id} onChange={set('assignee_id')}
+                  className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 outline-none focus:ring-1 focus:ring-indigo-300">
+                  <option value="">Unassigned</option>
+                  {assignableUsers.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                </select>
+                {user && form.assignee_id !== user.id && (
+                  <button
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, assignee_id: user.id }))}
+                    title="Assign to me"
+                    className="text-[10px] text-indigo-600 hover:text-indigo-500 border border-indigo-200 hover:bg-indigo-50 px-1.5 py-2 rounded font-medium flex-shrink-0 whitespace-nowrap"
+                  >
+                    Assign to me
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

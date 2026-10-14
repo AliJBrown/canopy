@@ -2140,22 +2140,34 @@ export default function TicketPanel({
 
                 <Field label="Assignee">
                   {canWrite ? (
-                    <select
-                      value={ticket.assignee_id || ''}
-                      onChange={(e) =>
-                        update.mutate({
-                          assignee_id: e.target.value || null,
-                        })
-                      }
-                      className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-300 cursor-pointer w-full"
-                    >
-                      <option value="">Unassigned</option>
-                      {assigneeOptions.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        value={ticket.assignee_id || ''}
+                        onChange={(e) =>
+                          update.mutate({
+                            assignee_id: e.target.value || null,
+                          })
+                        }
+                        className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-300 cursor-pointer w-full"
+                      >
+                        <option value="">Unassigned</option>
+                        {assigneeOptions.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name}
+                          </option>
+                        ))}
+                      </select>
+                      {user && ticket.assignee_id !== user.id && (
+                        <button
+                          type="button"
+                          onClick={() => update.mutate({ assignee_id: user.id })}
+                          title="Assign to me"
+                          className="text-[10px] text-indigo-600 hover:text-indigo-500 border border-indigo-200 hover:bg-indigo-50 px-1.5 py-1 rounded font-medium flex-shrink-0 whitespace-nowrap"
+                        >
+                          Assign to me
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ReadOnly
                       value={assigneeName}
