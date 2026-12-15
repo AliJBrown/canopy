@@ -15,6 +15,9 @@ export const deleteSprint = (projectId, sprintId) =>
 export const startSprint = (projectId, sprintId) =>
   client.post(`/api/projects/${projectId}/sprints/${sprintId}/start`);
 
+export const stopSprint = (projectId, sprintId) =>
+  client.post(`/api/projects/${projectId}/sprints/${sprintId}/stop`);
+
 export const completeSprint = (projectId, sprintId, data) =>
   client.post(`/api/projects/${projectId}/sprints/${sprintId}/complete`, data);
 
