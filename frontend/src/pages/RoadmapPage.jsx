@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -30,6 +30,22 @@ const ZOOM_CONFIGS = {
   quarter: { colDays: 14, labelFmt: (d) => `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`, windowDays: 180 },
 };
 
+const FIT_PADDING_DAYS = 3;
+const FIT_MAX_COLUMNS = 14;
+
+// Zoom config for "fit": window spans exactly fitDays, with the smallest
+// column width (1 day, 1 week, 2 weeks, 4 weeks…) that keeps headers readable.
+function fitConfig(fitDays) {
+  const colDays = [1, 7, 14, 28, 56, 91].find(n => fitDays / n <= FIT_MAX_COLUMNS) ?? 182;
+  return {
+    colDays,
+    labelFmt: colDays === 1
+      ? ZOOM_CONFIGS.week.labelFmt
+      : (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    windowDays: fitDays,
+  };
+}
+
 function Bar({ left, width, color, label, sublabel, onClick, faded }) {
   if (width <= 0) return null;
   return (
@@ -60,6 +76,7 @@ export default function RoadmapPage() {
   const [zoom, setZoom] = useState('month');
   const [groupBy, setGroupBy] = useState('sprint');
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [fitDays, setFitDays] = useState(null);
   const [windowStart, setWindowStart] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() - 7); d.setHours(0,0,0,0); return d;
   });
@@ -91,7 +108,7 @@ export default function RoadmapPage() {
     enabled: !!project?.id,
   });
 
-  const cfg = ZOOM_CONFIGS[zoom];
+  const cfg = zoom === 'fit' && fitDays ? fitConfig(fitDays) : ZOOM_CONFIGS[zoom === 'fit' ? 'month' : zoom];
   const windowEnd = addDays(windowStart, cfg.windowDays);
 
   // Build column headers
@@ -103,7 +120,7 @@ export default function RoadmapPage() {
       cur = addDays(cur, cfg.colDays);
     }
     return cols;
-  }, [windowStart, zoom]);
+  }, [windowStart, zoom, fitDays]);
 
   const totalDays = cfg.windowDays;
 
@@ -174,18 +191,55 @@ export default function RoadmapPage() {
     }));
   }, [sprints, epics, groupBy]);
 
+  // Earliest and latest date across everything drawn on the roadmap.
+  const fitRange = useMemo(() => {
+    const times = rows
+      .flatMap(r => [r.start, r.end])
+      .filter(Boolean)
+      .map(d => startOfDay(new Date(d)).getTime());
+    if (times.length === 0) return null;
+    return { start: new Date(Math.min(...times)), end: new Date(Math.max(...times)) };
+  }, [rows]);
+
+  // In fit mode, (re)fit whenever the data or grouping changes.
+  useEffect(() => {
+    if (zoom !== 'fit' || !fitRange) return;
+    setWindowStart(addDays(fitRange.start, -FIT_PADDING_DAYS));
+    setFitDays(daysBetween(fitRange.start, fitRange.end) + 1 + FIT_PADDING_DAYS * 2);
+  }, [zoom, fitRange?.start.getTime(), fitRange?.end.getTime()]);
+
   if (!project) {
     return <div className="flex items-center justify-center h-full text-slate-400 text-sm">Project not found</div>;
   }
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-white">
+      {/* Title — makes the project obvious in screenshots */}
+      <div className="flex-shrink-0 px-5 pt-5 pb-4 border-b border-slate-200 flex items-center gap-3">
+        <span className="w-10 h-10 rounded-lg bg-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+          {project.key.slice(0, 2)}
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-slate-900 truncate" title={project.name}>{project.name}</h1>
+          <p className="text-xs text-slate-500">
+            Roadmap · {windowStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            {' – '}
+            {addDays(windowEnd, -1).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          </p>
+        </div>
+      </div>
+
       {/* Header */}
       <div className="flex-shrink-0 border-b border-slate-200 px-5 py-3 flex items-center gap-4">
-        <h2 className="font-semibold text-slate-800">Roadmap</h2>
-
         {/* Zoom */}
         <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+          <button onClick={() => setZoom('fit')} disabled={!fitRange}
+            title="Fit the timeline to the earliest start and latest end date"
+            className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+              zoom === 'fit' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500 hover:text-slate-700'
+            }`}>
+            Fit
+          </button>
           {['week', 'month', 'quarter'].map(z => (
             <button key={z} onClick={() => setZoom(z)}
               className={`text-xs px-2.5 py-1 rounded-md font-medium capitalize transition-colors ${
