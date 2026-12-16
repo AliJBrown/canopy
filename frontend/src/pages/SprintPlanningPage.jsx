@@ -6,11 +6,11 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   Plus, ChevronDown, ChevronRight, Play, Search, Edit2,
   CheckCircle2, AlertTriangle, Flag, BarChart2, ArrowUpDown,
-  TrendingUp, FileText,
+  TrendingUp, FileText, Square,
 } from 'lucide-react';
 import { getProjects } from '../api/projects';
 import { getTickets, updateTicket } from '../api/tickets';
-import { getSprints, createSprint, updateSprint, startSprint, getBurndown } from '../api/sprints';
+import { getSprints, createSprint, updateSprint, startSprint, stopSprint, getBurndown } from '../api/sprints';
 import { TypeBadge, PriorityBadge, Avatar } from '../components/Badge';
 import CreateTicketModal from '../components/CreateTicketModal';
 import TicketPanel from '../components/TicketPanel';
@@ -335,6 +335,12 @@ export default function SprintPlanningPage() {
     onError: (e) => alert(e.error || 'Failed to start sprint'),
   });
 
+  const stopSprintMut = useMutation({
+    mutationFn: () => stopSprint(project.id, currentSprintId),
+    onSuccess: () => qc.invalidateQueries(['sprints', project?.id]),
+    onError: (e) => alert(e.error || 'Failed to stop sprint'),
+  });
+
   const saveRetro = useCallback((text) => {
     clearTimeout(retroTimer.current);
     retroTimer.current = setTimeout(() => retroMut.mutate(text), 1200);
@@ -392,6 +398,16 @@ export default function SprintPlanningPage() {
             <button onClick={() => setShowComplete(true)}
               className="flex items-center gap-1.5 text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-500 font-medium">
               <CheckCircle2 size={11} /> Complete Sprint
+            </button>
+          )}
+
+          {currentSprint?.status === 'active' && (
+            <button
+              onClick={() => confirm('Stop this sprint? It goes back to planned. Its tickets and dates are kept.') && stopSprintMut.mutate()}
+              disabled={stopSprintMut.isPending}
+              title="Undo starting this sprint"
+              className="flex items-center gap-1.5 text-xs border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-50 hover:text-slate-800 disabled:opacity-40 font-medium">
+              <Square size={11} /> Stop Sprint
             </button>
           )}
 

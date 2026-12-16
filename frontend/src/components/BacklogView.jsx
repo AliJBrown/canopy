@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, useDroppable, useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus, Play, CheckCheck, Pencil, Trash2, ChevronDown, ChevronRight, Target, Calendar, Zap } from 'lucide-react';
-import { getSprints, createSprint, updateSprint, deleteSprint, startSprint, getBurndown } from '../api/sprints';
+import { Plus, Play, Square, CheckCheck, Pencil, Trash2, ChevronDown, ChevronRight, Target, Calendar, Zap } from 'lucide-react';
+import { getSprints, createSprint, updateSprint, deleteSprint, startSprint, stopSprint, getBurndown } from '../api/sprints';
 import { getTicketList, updateTicket } from '../api/tickets';
 import { TypeBadge, PriorityBadge, Avatar } from './Badge';
 import Burndown from './Burndown';
@@ -88,6 +88,12 @@ function SprintSection({ sprint, tickets, allSprints, projectId, canManage, onTi
     mutationFn: () => startSprint(projectId, sprint.id),
     onSuccess: () => qc.invalidateQueries(['sprints', projectId]),
     onError: (e) => alert(e.error || 'Failed to start sprint'),
+  });
+
+  const doStop = useMutation({
+    mutationFn: () => stopSprint(projectId, sprint.id),
+    onSuccess: () => qc.invalidateQueries(['sprints', projectId]),
+    onError: (e) => alert(e.error || 'Failed to stop sprint'),
   });
 
   const doDelete = useMutation({
@@ -183,6 +189,12 @@ function SprintSection({ sprint, tickets, allSprints, projectId, canManage, onTi
                 <button onClick={() => onOpenComplete(sprint)}
                   className="flex items-center gap-1 text-xs text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg font-medium transition-colors">
                   <CheckCheck size={11} /> Complete
+                </button>
+                <button onClick={() => confirm('Stop this sprint? It goes back to planned. Its tickets and dates are kept.') && doStop.mutate()}
+                  disabled={doStop.isPending}
+                  title="Stop sprint (undo start)"
+                  className="flex items-center gap-1 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg font-medium transition-colors">
+                  <Square size={11} /> Stop
                 </button>
                 <button onClick={() => setEditing(e => !e)}
                   className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded">

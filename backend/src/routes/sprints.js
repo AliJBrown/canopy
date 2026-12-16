@@ -168,6 +168,29 @@ router.post('/:sprintId/start', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// POST /api/projects/:projectId/sprints/:sprintId/stop
+// Undo a start: returns an active sprint to 'planned', keeping its tickets and dates.
+router.post('/:sprintId/stop', async (req, res, next) => {
+  try {
+    const { projectId, sprintId } = req.params;
+    const role = await assertProjectPermission(req, res, projectId, 'sprints.manage');
+    if (!role) return;
+
+    const sprint = await getSprint(sprintId, projectId);
+    if (!sprint) return res.status(404).json({ error: 'Sprint not found' });
+    if (sprint.status !== 'active') {
+      return res.status(400).json({ error: 'Only active sprints can be stopped' });
+    }
+
+    const { rows } = await query(
+      `UPDATE sprints SET status = 'planned', committed_points = 0, committed_hours = 0
+       WHERE id = $1 RETURNING *`,
+      [sprintId]
+    );
+    res.json(rows[0]);
+  } catch (err) { next(err); }
+});
+
 // POST /api/projects/:projectId/sprints/:sprintId/complete
 router.post('/:sprintId/complete', async (req, res, next) => {
   try {
